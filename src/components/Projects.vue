@@ -56,7 +56,6 @@ const projectList = ref([
       { icon:'🔵', label:'受害人被騙金額', value:'數據讀取中...' },
       { icon:'🟠', label:'查扣不法所得', value:'數據讀取中...' },
       { icon:'🔍', label:'雙軸交叉洞察', value:'分析中...' },
-      { icon:'📅', label:'資料計算期間', value:'計算中...' },
       { icon:'🕒', label:'與資料庫同步', value:'時間連線中...' }
     ],
     tags:['Vue3架構', 'PythonETL', 'PostgreSQL'],
@@ -112,7 +111,7 @@ function parseDateAndQuarter(row) {
     if (!yr) yr = parseInt(mMatch[1], 10)
     mo = parseInt(mMatch[2], 10)
   }
-  if (yr >0 && yr< 1911) yr += 1911
+  if (yr > 0 && yr < 1911) yr += 1911
   return { yr, mo }
 }
 
@@ -123,17 +122,20 @@ function normalizeTableRows(rows) {
     '統計期', '年月', '期間', '日期', '單位', '數值', 'created_at', 'updated_at'
   ])
 
-  rows.forEach(row =>{
+  rows.forEach(row => {
     const { yr, mo } = parseDateAndQuarter(row)
     if (!yr) return
 
     if (row.數值 !== undefined && row.數值 !== null) {
-      const val = Number(String(row.數值).replace(/,/g, '')) || 0
+      const rawStr = String(row.數值).trim()
+      if (!rawStr) return
+      const val = Number(rawStr.replace(/,/g, ''))
+      if (isNaN(val)) return
       const unit = String(row.單位 || '件').trim()
       if (unit.toUpperCase() === 'GB') return
 
       let name = ''
-      Object.entries(row).forEach(([k, v]) =>{
+      Object.entries(row).forEach(([k, v]) => {
         if (!metaKeys.has(k) && v !== null && v !== undefined) {
           const s = String(v).trim()
           if (s && s !== '總計' && s !== '合計') name = s
@@ -146,9 +148,11 @@ function normalizeTableRows(rows) {
       }
       records.push({ yr, mo, name, unit, val })
     } else {
-      Object.entries(row).forEach(([k, v]) =>{
+      Object.entries(row).forEach(([k, v]) => {
         if (metaKeys.has(k) || v === null || v === undefined) return
-        const num = Number(String(v).replace(/,/g, '').replace(/%/g, ''))
+        const s = String(v).trim()
+        if (!s) return
+        const num = Number(s.replace(/,/g, '').replace(/%/g, ''))
         if (!isNaN(num)) {
           let unit = '件'
           if (k.includes('額') || k.includes('元')) unit = '元'
@@ -158,7 +162,7 @@ function normalizeTableRows(rows) {
             if (name.includes('查扣') || name.includes('不法所得')) name = '查扣不法所得'
             else name = '受害人被騙金額'
           }
-          records.push({ yr, mo, name, unit, val:num })
+          records.push({ yr, mo, name, unit, val: num })
         }
       })
     }
@@ -176,13 +180,13 @@ async function fetchAllRows(tableName, headers) {
     if (!res.ok) throw new Error(`讀取資料表 ${tableName} 失敗`)
     const chunk = await res.json()
     allData = allData.concat(chunk)
-    if (chunk.length< pageSize) break
+    if (chunk.length < pageSize) break
     offset += pageSize
   }
   return allData
 }
 
-onMounted(async () =>{
+onMounted(async () => {
   const stats = projectList.value[0].dynamicStats
 
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
@@ -191,91 +195,105 @@ onMounted(async () =>{
 
   try {
     const headers = {
-      apikey:SUPABASE_ANON_KEY,
-      Authorization:`Bearer ${SUPABASE_ANON_KEY}`
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${SUPABASE_ANON_KEY}`
     }
 
-    const perfRaw = await fetchAllRows('anti_fraud_performance', headers)
+    // 1. 同時抓取績效資料與最新同步時間
+    const [perfRaw, locRes] = await Promise.all([
+      fetchAllRows('anti_fraud_performance', headers),
+      fetch(`${SUPABASE_URL}/rest/v1/police_location?select=updated_at&order=updated_at.desc&limit=1`, { headers })
+    ])
+
+    // 2. 決定基準時間（抓不到時沿用預設時間）
+    let syncDate = new Date('2026-10-18T12:00:00')
+    let hasSyncTime = false
+
+    if (locRes.ok) {
+      const locData = await locRes.json()
+      if (locData && locData.length > 0 && locData[0].updated_at) {
+        syncDate = new Date(locData[0].updated_at)
+        hasSyncTime = true
+      }
+    }
+
+    if (hasSyncTime) {
+      const formattedTime = syncDate.toLocaleString('zh-TW', {
+        year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false
+      })
+      stats[3].value = `<strong style="color:var(--accent-primary);">${formattedTime}</strong>`
+    } else {
+      stats[3].value = '<strong style="color:#94a3b8;">2026/10/18 12:00</strong>'
+    }
+
+    // 3. 以同步時間的前一個完整月份為終點，往前推算 12 個月
+    // 例：2026/10/18 同步 → 計算 2025/10 ~ 2026/09
+    const syncMIdx = syncDate.getFullYear() * 12 + syncDate.getMonth()
+    const endMIdx = syncMIdx - 1
+    const startMIdx = endMIdx - 11
+
     const records = normalizeTableRows(perfRaw)
 
-    if (records.length >0) {
-      const startMIdx = 2025 * 12 + 8  
-      const endMIdx = 2026 * 12 + 7    
+    const filtered = records.filter(r => {
+      const mIdx = r.yr * 12 + (r.mo - 1)
+      const isTarget = r.name === '受害人被騙金額' || r.name === '查扣不法所得'
+      return isTarget && mIdx >= startMIdx && mIdx <= endMIdx
+    })
 
-      const filtered = records.filter(r =>{
-        const mIdx = r.yr * 12 + (r.mo - 1)
-        return mIdx >= startMIdx && mIdx<= endMIdx
-      })
+    const monthlyMap = {}
+    filtered.forEach(r => {
+      const key = `${r.yr}-${r.mo}`
+      if (!monthlyMap[key]) monthlyMap[key] = { victim: 0, seized: 0 }
+      if (r.name === '受害人被騙金額') monthlyMap[key].victim += r.val
+      if (r.name === '查扣不法所得') monthlyMap[key].seized += r.val
+    })
 
-      const monthlyMap = {}
-      filtered.forEach(r =>{
-        const key = `${r.yr}-${r.mo}`
-        if (!monthlyMap[key]) monthlyMap[key] = { victim:0, seized:0 }
-        if (r.name === '受害人被騙金額') monthlyMap[key].victim += r.val
-        if (r.name === '查扣不法所得') monthlyMap[key].seized += r.val
-      })
+    const monthsArr = Object.values(monthlyMap)
+    const n = monthsArr.length
 
-      const monthsArr = Object.values(monthlyMap)
+    if (n > 0) {
       let totalVictim = 0
       let totalSeized = 0
-      monthsArr.forEach(m =>{
+      monthsArr.forEach(m => {
         totalVictim += m.victim
         totalSeized += m.seized
       })
 
-      const n = monthsArr.length
       let rVal = 0
-      if (n >1) {
+      if (n > 1) {
         const vMean = totalVictim / n
         const sMean = totalSeized / n
         let num = 0, denV = 0, denS = 0
-        monthsArr.forEach(m =>{
+        monthsArr.forEach(m => {
           const dv = m.victim - vMean
           const ds = m.seized - sMean
           num += dv * ds
           denV += dv * dv
           denS += ds * ds
         })
-        rVal = (denV >0 && denS >0) ? Number((num / Math.sqrt(denV * denS)).toFixed(2)) :0
+        rVal = (denV > 0 && denS > 0) ? Number((num / Math.sqrt(denV * denS)).toFixed(2)) : 0
       }
 
       const vYi = (totalVictim / 100000000).toFixed(2)
-      const vAvg = (totalVictim / 100000000 / 12).toFixed(2)
+      const vAvg = (totalVictim / 100000000 / n).toFixed(2)
       const sYi = (totalSeized / 100000000).toFixed(2)
-      const sAvg = (totalSeized / 100000000 / 12).toFixed(2)
-      const ratio = totalVictim >0 ? ((totalSeized / totalVictim) * 100).toFixed(2) : '--'
+      const sAvg = (totalSeized / 100000000 / n).toFixed(2)
+      const ratio = totalVictim > 0 ? ((totalSeized / totalVictim) * 100).toFixed(2) : '--'
 
-      let minYr = 9999, minMo = 12, maxYr = 0, maxMo = 0
-      filtered.forEach(r =>{
-        if (r.yr< minYr || (r.yr === minYr && r.mo< minMo)) { minYr = r.yr; minMo = r.mo }
-        if (r.yr >maxYr || (r.yr === maxYr && r.mo >maxMo)) { maxYr = r.yr; maxMo = r.mo }
-      })
-
-      const startStr = `${minYr - 1911}年${String(minMo).padStart(2, '0')}月`
-      const endStr = `${maxYr - 1911}年${String(maxMo).padStart(2, '0')}月`
-
-      stats[0].value = `期間總計<strong style="color:#38bdf8;">${vYi} 億元</strong>(月均 ${vAvg} 億)`
-      stats[1].value = `期間總計<strong style="color:#fb923c;">${sYi} 億元</strong>(月均 ${sAvg} 億)`
-      stats[2].value = `期間查扣佔比達<strong style="color:var(--accent-secondary);">${ratio}%</strong>｜各自獨立波動 (r = ${rVal})`
-      stats[3].value = `<strong style="color:#38bdf8;">${startStr} ~ ${endStr}</strong>`
+      stats[0].value = `近年總計<strong style="color:#38bdf8;">${vYi} 億元</strong>(月均 ${vAvg} 億)`
+      stats[1].value = `近年總計<strong style="color:#fb923c;">${sYi} 億元</strong>(月均 ${sAvg} 億)`
+      stats[2].value = `近年查扣佔比達<strong style="color:var(--accent-secondary);">${ratio}%</strong>｜各自獨立波動 (r = ${rVal})`
+    } else {
+      stats[0].value = '此期間無資料'
+      stats[1].value = '此期間無資料'
+      stats[2].value = '此期間無資料'
     }
-
-    const locRes = await fetch(`${SUPABASE_URL}/rest/v1/police_location?select=updated_at&order=updated_at.desc&limit=1`, { headers })
-    if (locRes.ok) {
-      const locData = await locRes.json()
-      if (locData && locData.length >0 && locData[0].updated_at) {
-        const rawDate = new Date(locData[0].updated_at)
-        const formattedTime = rawDate.toLocaleString('zh-TW', {
-          year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hour12:false
-        })
-        stats[4].value = `<strong style="color:var(--accent-primary);">${formattedTime}</strong>`
-      } else {
-        stats[4].value = '<strong style="color:#94a3b8;">2026/10/18 12:00</strong>'
-      }
-    }
-
   } catch (err) {
     console.error('動態資料計算失敗:', err)
+    stats[0].value = '資料讀取失敗'
+    stats[1].value = '資料讀取失敗'
+    stats[2].value = '分析失敗'
+    stats[3].value = '連線失敗'
   }
 })
 </script>
