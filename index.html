@@ -2,78 +2,86 @@
 <html lang="zh-Hant">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#060b19">
-	<meta name="google-site-verification" content="coBC8kBdVyNGp26CnIB-LlPf3sFSHy-gl1hPJ_fQYwg" />
-    
-    <!-- 🏆 核心搜尋引擎標題 -->
-    <title>洪益華(Saka)｜全端開發工程師✕機電整合✕防詐數據分析</title>
-    
-    <!-- 📝 搜尋引擎描述 (Meta Description) -->
-    <meta name="description" content="我是洪益華(Saka)，具備7年機電實務經驗的跨域全端開發者，現就讀僑光科大資訊科技碩士。專精Vue3前端架構、PythonETL數據分析、Supabase雲端資料庫整合，並具備JLPT N2日文專業與專利架構設計能力，致力於打造結合硬體邏輯與數據智慧的現代化Web應用。"/>
-    
-    <!-- 🔑 強化關鍵字 (Meta Keywords) -->
-    <meta name="keywords" content="洪益華,Saka,前端工程師,全端開發,Vue3,Supabase,Python,JavaScript,ETL數據清洗,網頁爬蟲,僑光科技大學資訊科技系,JLPT N2,機電整合,防詐數據分析,專利設計,個人作品集,Web Developer" />
-    
-    <!-- 🤖 爬蟲指令 -->
-    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
-    
-    <!-- 🔗 標準網址 (Canonical URL) 避免內容重複懲罰 -->
-    <link rel="canonical" href="https://yihua0988.github.io/">
-    
-    <!-- ==========================================
-         📱 社群分享與 Open Graph (Facebook / LINE)
-         ========================================== -->
-    <meta property="og:locale" content="zh_TW">
-    <meta property="og:type" content="profile">
-    <meta property="og:title" content="洪益華(Saka)｜全端開發工程師 個人作品集"/>
-    <meta property="og:description" content="結合7年機電實務與日文N2專業的跨域開發者。專注於Vue3前端架構、Python數據清洗、Supabase雲端資料庫整合與專利發明設計。" />
-    <!-- 🖼️ 社群分享縮圖 (建議尺寸 1200x630) -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#060b19" />
+    <meta name="google-site-verification" content="coBC8kBdVyNGp26CnIB-LlPf3sFSHy-gl1hPJ_fQYwg" />
+    <!-- 若主站根目錄或 images/ 有 favicon，可取消註解 -->
+    <!-- <link rel="icon" type="image/svg+xml" href="/images/favicon.svg" /> -->
+
+    <title>洪益華 (Saka)｜全端開發工程師 · 機電整合 · 防詐數據分析</title>
+    <meta name="description" content="洪益華 (Saka)，具備 7 年機電實務與 JLPT N2 日文能力的跨域全端工程師，現就讀僑光科大資科碩士。專精 Vue 3、Python ETL 數據分析、Supabase 與專利架構設計。" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <link rel="canonical" href="https://yihua0988.github.io/" />
+
+    <!-- Open Graph -->
+    <meta property="og:locale" content="zh_TW" />
+    <meta property="og:type" content="profile" />
+    <meta property="og:title" content="洪益華 (Saka)｜全端開發工程師 個人作品集" />
+    <meta property="og:description" content="結合 7 年機電實務與日文 N2 專業的跨域開發者。專注於 Vue 3 前端架構、Python 數據清洗、Supabase 雲端資料庫整合與專利發明設計。" />
     <meta property="og:image" content="https://yihua0988.github.io/cover.png" />
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <meta property="og:url" content="https://yihua0988.github.io/" />
-    <meta property="og:site_name" content="洪益華個人作品集">
+    <meta property="og:site_name" content="洪益華個人作品集" />
 
-    <!-- ==========================================
-         🐦 Twitter / Discord 大圖預覽卡片標籤
-         ========================================== -->
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="洪益華(Saka)｜全端開發工程師 個人作品集">
-    <meta name="twitter:description" content="結合7年機電實務與日文N2專業的跨域開發者。專注於Vue3前端架構、Python數據分析與系統整合。">
-    <meta name="twitter:image" content="https://yihua0988.github.io/cover.png">
+    <!-- Twitter / Discord Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="洪益華 (Saka)｜全端開發工程師 個人作品集" />
+    <meta name="twitter:description" content="結合 7 年機電實務與日文 N2 專業的跨域開發者。專注於 Vue 3 前端架構、Python 數據分析與系統整合。" />
+    <meta name="twitter:image" content="https://yihua0988.github.io/cover.png" />
 
-    <!-- ==========================================
-         🧠 Schema.org 結構化資料 (提升 Google 搜尋豐富度)
-         ========================================== -->
+    <!-- Schema.org 結構化資料（與 /PFvue/ 共用 #person 實體 ID） -->
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
-      "@type": "Person",
-      "name": "洪益華",
-      "alternateName": "Saka Hung",
-      "jobTitle": "Full-Stack Developer",
-      "url": "https://yihua0988.github.io/",
-      "image": "https://yihua0988.github.io/cover.png",
-      "sameAs": [
-        "https://github.com/yihua0988"
-      ],
-      "alumniOf": {
-        "@type": "CollegeOrUniversity",
-        "name": "僑光科技大學"
-      },
-      "knowsAbout": [
-        "Vue 3", "JavaScript", "Python", "Supabase", "Data Analysis", "Electromechanical Integration", "Japanese JLPT N2"
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "@id": "https://yihua0988.github.io/#website",
+          "name": "洪益華個人作品集",
+          "url": "https://yihua0988.github.io/",
+          "inLanguage": "zh-Hant",
+          "author": { "@id": "https://yihua0988.github.io/#person" }
+        },
+        {
+          "@type": "Person",
+          "@id": "https://yihua0988.github.io/#person",
+          "name": "洪益華",
+          "alternateName": ["Saka", "Saka Hung"],
+          "jobTitle": "Full-Stack Developer",
+          "url": "https://yihua0988.github.io/",
+          "image": "https://yihua0988.github.io/cover.png",
+          "sameAs": [
+            "https://github.com/yihua0988"
+          ],
+          "alumniOf": {
+            "@type": "CollegeOrUniversity",
+            "name": "僑光科技大學"
+          },
+          "knowsAbout": [
+            "Vue 3",
+            "JavaScript",
+            "Python",
+            "Supabase",
+            "Data Analysis",
+            "Electromechanical Integration",
+            "Japanese JLPT N2"
+          ]
+        }
       ]
     }
     </script>
 
-    <!-- 外部資源載入 -->
-    <link rel="stylesheet" href="/css/all.min.css">
+    <link rel="stylesheet" href="/css/all.min.css" />
     <script src="/protect.js"></script>
   </head>
   <body>
     <div id="app"></div>
+    <noscript>
+      <h1>洪益華 (Saka)｜全端開發工程師</h1>
+      <p>具備 7 年機電實務與 JLPT N2 日文能力的跨域全端開發者，專精 Vue 3、Python ETL 數據分析與 Supabase 系統整合。</p>
+      <p>代表作品：<a href="https://yihua0988.github.io/PFvue/">台灣反詐騙資訊與數據分析網</a></p>
+    </noscript>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>
